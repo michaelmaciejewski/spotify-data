@@ -22,6 +22,6 @@ Without data, it shows invented sample listening so you can explore it.
 
 Both formats work: `Streaming_History_Audio_*.json` (extended) and `StreamingHistory_music_*.json` (account data).
 
-## Built-in data (optional)
+## Built-in data
 
-If a `data.json` file sits next to `index.html`, the page loads it automatically when nothing has been uploaded in that browser. It's ignored by git here so personal listening history stays out of this public repo.
+`data.json` holds my own Spotify listening history (account data, Dec 2025 to Dec 2026), so the site opens with my stats. If you upload your own export, it's saved in your browser and shown instead. **Clear my data** goes back to the built-in data.
