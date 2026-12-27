@@ -2,6 +2,8 @@
 
 A personal dashboard for Spotify listening history: top artists, songs and albums, a week-as-a-record heatmap, monthly trends, streaks, skips, discovery and a year-by-year "wrapped".
 
+Also inside: Wrapped-style story cards for every year (save any card as an image), your eras, an animated artist race, on-this-day, day vs night, listening sessions, period comparisons, forgotten favorites, and generated cover art with Spotify links.
+
 It's one self-contained page (`index.html`) with no build step and no server. Everything runs in your browser, and your data never leaves it.
 
 ## Use it
