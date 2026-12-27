@@ -36,14 +36,17 @@ button,select,input{font:inherit;font-size:16px}:focus-visible{outline:3px solid
 </style>
 </head>
 <body>
-<!-- MM app splash: plays once per browser session; tap, click or any key skips it. -->
+<!-- ===== MM APP SPLASH · COPY FROM HERE (paste right after <body>) =====
+     Set three things on #mm-splash: data-app-name, data-app-icon, and --app-accent.
+     Plays once per browser session; tap, click, any key or Skip ends it; Reduce Motion gets a 1s still card. -->
 <style>
-.mm-splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(60% 50% at 70% 20%,rgba(255,111,174,.16),transparent 70%),radial-gradient(50% 45% at 20% 85%,rgba(77,124,255,.14),transparent 70%),#05070D;color:#F4F6FA;transition:opacity .45s ease;cursor:pointer;--app-accent:#FF6FAE}
+.mm-splash{--app-accent:#5CE1FF;--mm-dim:color-mix(in srgb,var(--app-accent) 55%,#05070D);position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(60% 50% at 70% 20%,color-mix(in srgb,var(--app-accent) 16%,transparent),transparent 70%),radial-gradient(50% 45% at 20% 85%,rgba(77,124,255,.14),transparent 70%),#05070D;color:#F4F6FA;transition:opacity .45s ease;cursor:pointer}
 .mm-splash.out{opacity:0;pointer-events:none}
 .mm-st{grid-area:1/1;display:flex;flex-direction:column;align-items:center;gap:22px;transition:opacity .4s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
 .mm-st2{opacity:0;transform:scale(.96)}
 .mm-splash.two .mm-st1{opacity:0;transform:scale(1.04)}.mm-splash.two .mm-st2{opacity:1;transform:none}
 .mm-mk{width:min(150px,36vw);height:auto;overflow:visible}
+.mm-mk .acc{fill:var(--app-accent)}.mm-mk .dim{fill:var(--mm-dim)}.mm-mk .ac-s{stop-color:var(--app-accent)}.mm-mk .rp{stroke:var(--app-accent)}
 .mm-mk .f{animation:mmfly 1.3s cubic-bezier(.2,.8,.2,1) both}
 .mm-mk .ln{transform-box:fill-box;transform-origin:left center;animation:mmgrow .7s cubic-bezier(.6,0,.2,1) 1.1s both}
 .mm-mk .pt{transform-box:fill-box;transform-origin:center;animation:mmpop .6s ease-out 1.7s both}
@@ -52,48 +55,52 @@ button,select,input{font:inherit;font-size:16px}:focus-visible{outline:3px solid
 @keyframes mmgrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes mmpop{0%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1.7)}100%{opacity:1;transform:scale(1)}}
 @keyframes mmrip{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(4.5)}}
-.mm-nm{position:relative;font:400 clamp(15px,3.4vw,24px)/1 Michroma,'Space Grotesk',sans-serif;letter-spacing:.08em;white-space:nowrap;clip-path:inset(0 100% 0 0);animation:mmwrite 1.7s cubic-bezier(.45,0,.2,1) 2.1s forwards}
+.mm-nm{position:relative;font:400 clamp(15px,3.4vw,24px)/1 Michroma,sans-serif;letter-spacing:.08em;white-space:nowrap;clip-path:inset(0 100% 0 0);animation:mmwrite 1.7s cubic-bezier(.45,0,.2,1) 2.1s forwards}
 .mm-nm::after{content:'';position:absolute;top:50%;right:-10px;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--app-accent);box-shadow:0 0 10px var(--app-accent),0 0 22px var(--app-accent)}
 @keyframes mmwrite{to{clip-path:inset(0 -16px 0 0)}}
-.mm-ai{width:min(124px,30vw);height:auto;border-radius:22.5%;box-shadow:0 20px 60px -16px rgba(255,111,174,.45)}
-.mm-an{font:400 clamp(20px,4.4vw,30px)/1 Michroma,'Space Grotesk',sans-serif;letter-spacing:.08em}
-.mm-by{font:13px/1 'JetBrains Mono',monospace;color:#8E9BBA;letter-spacing:.04em}
-.mm-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#C9D2E6;font:14px Inter,sans-serif;cursor:pointer}
+.mm-ai{width:min(124px,30vw);height:auto;border-radius:22.5%;box-shadow:0 20px 60px -16px color-mix(in srgb,var(--app-accent) 45%,transparent)}
+.mm-an{font:400 clamp(20px,4.4vw,30px)/1 Michroma,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-align:center;padding:0 16px}
+.mm-by{font:13px/1 'JetBrains Mono',ui-monospace,monospace;color:#8E9BBA;letter-spacing:.04em}
+.mm-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#C9D2E6;font:14px Inter,system-ui,sans-serif;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.mm-mk *,.mm-nm{animation:none!important;clip-path:none!important}.mm-st{transition:none}}
 </style>
-<div class="mm-splash" id="mm-splash" role="dialog" aria-label="Michael Maciejewski presents Listening">
+<div class="mm-splash" id="mm-splash" role="dialog" aria-label="Michael Maciejewski presents"
+     data-app-name="Listening" data-app-icon="icons/icon.svg" style="--app-accent:#FF6FAE">
   <div class="mm-st mm-st1">
     <svg class="mm-mk" viewBox="0 0 100 100" aria-hidden="true">
-      <defs><linearGradient id="mmlg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF6FAE" stop-opacity="0"/><stop offset="1" stop-color="#FF6FAE"/></linearGradient></defs>
+      <defs><linearGradient id="mmlg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="ac-s" stop-opacity="0"/><stop offset="1" class="ac-s"/></linearGradient></defs>
       <rect class="ln" x="0" y="86" width="92" height="2" fill="url(#mmlg)"/>
       <polygon class="f" style="--dx:-40px;--dy:-30px;--r:-30deg" points="12,80 12,18 20,18 20,80" fill="#F4F6FA"/>
       <polygon class="f" style="--dx:-20px;--dy:-50px;--r:40deg;animation-delay:.08s" points="20,18 33,42 33,62 20,38" fill="#8E9BBA"/>
       <polygon class="f" style="--dx:10px;--dy:-55px;--r:-50deg;animation-delay:.16s" points="33,42 46,18 46,38 33,62" fill="#F4F6FA"/>
       <polygon class="f" style="--dx:-10px;--dy:50px;--r:25deg;animation-delay:.24s" points="46,18 54,18 54,80 46,80" fill="#C9D2E6"/>
-      <polygon class="f" style="--dx:30px;--dy:45px;--r:-35deg;animation-delay:.32s" points="54,18 67,42 67,62 54,38" fill="#8C3D5F"/>
-      <polygon class="f" style="--dx:45px;--dy:-40px;--r:45deg;animation-delay:.4s" points="67,42 80,18 80,38 67,62" fill="#FF6FAE"/>
-      <polygon class="f" style="--dx:50px;--dy:20px;--r:-20deg;animation-delay:.48s" points="80,18 88,18 88,80 80,80" fill="#FF6FAE"/>
-      <circle class="rp" cx="94" cy="87" r="3" fill="none" stroke="#FF6FAE" stroke-width="1"/>
-      <g class="pt"><circle cx="94" cy="87" r="5.5" fill="#FF6FAE" fill-opacity=".25"/><circle cx="94" cy="87" r="2.8" fill="#FF6FAE"/></g>
+      <polygon class="f dim" style="--dx:30px;--dy:45px;--r:-35deg;animation-delay:.32s" points="54,18 67,42 67,62 54,38"/>
+      <polygon class="f acc" style="--dx:45px;--dy:-40px;--r:45deg;animation-delay:.4s" points="67,42 80,18 80,38 67,62"/>
+      <polygon class="f acc" style="--dx:50px;--dy:20px;--r:-20deg;animation-delay:.48s" points="80,18 88,18 88,80 80,80"/>
+      <circle class="rp" cx="94" cy="87" r="3" fill="none" stroke-width="1"/>
+      <g class="pt"><circle class="acc" cx="94" cy="87" r="5.5" fill-opacity=".25"/><circle class="acc" cx="94" cy="87" r="2.8"/></g>
     </svg>
     <div class="mm-nm">MICHAEL MACIEJEWSKI</div>
   </div>
   <div class="mm-st mm-st2">
-    <img class="mm-ai" src="icons/icon.svg" alt="">
-    <div class="mm-an">LISTENING</div>
+    <img class="mm-ai" alt="">
+    <div class="mm-an"></div>
     <div class="mm-by">A Michael Maciejewski app</div>
   </div>
   <button class="mm-skip" type="button">Skip</button>
 </div>
 <script>
 {const sp=document.getElementById('mm-splash');let seen=false;try{seen=sessionStorage.getItem('mm-splash')==='1';sessionStorage.setItem('mm-splash','1')}catch(e){}
- const rm=matchMedia('(prefers-reduced-motion: reduce)').matches,ts=[];let done=false;
- const end=()=>{if(done)return;done=true;ts.forEach(clearTimeout);sp.classList.add('out');setTimeout(()=>sp.remove(),500);removeEventListener('keydown',end)};
  if(seen){sp.remove()}else{
+  const nm=sp.dataset.appName||'',ic=sp.dataset.appIcon;sp.querySelector('.mm-an').textContent=nm;sp.setAttribute('aria-label','Michael Maciejewski presents '+nm);
+  const im=sp.querySelector('.mm-ai');if(ic)im.src=ic;else im.remove();
+  const rm=matchMedia('(prefers-reduced-motion: reduce)').matches,ts=[];let done=false;
+  const end=()=>{if(done)return;done=true;ts.forEach(clearTimeout);sp.classList.add('out');setTimeout(()=>sp.remove(),500);removeEventListener('keydown',end)};
   sp.addEventListener('click',end);addEventListener('keydown',end);
   if(rm){sp.classList.add('two');ts.push(setTimeout(end,1200))}
   else{ts.push(setTimeout(()=>sp.classList.add('two'),4600));ts.push(setTimeout(end,6300))}}}
 </script>
+<!-- ===== MM APP SPLASH · COPY TO HERE ===== -->
 
 
 <style>
