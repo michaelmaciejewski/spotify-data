@@ -456,10 +456,11 @@ function ingest(arr,b,extOnly){
     }}
 }
 function finalize(d){
+  for(const p of d.P){if(p.length<15){const x=new Date(p[0]);p[10]=Math.floor((p[0]-x.getTimezoneOffset()*6e4)/864e5);p[11]=x.getHours();p[12]=x.getFullYear()*12+x.getMonth();p[13]=(x.getDay()+6)%7;p[14]=x.getFullYear()}}
   d.P.sort((a,b)=>a[0]-b[0]);
   const f=new Float64Array(d.names.ar.length).fill(Infinity);
   for(const p of d.P)if(p[2]===0&&p[1]>=PLAY&&f[p[4]]===Infinity)f[p[4]]=p[0];
-  d.first=f;d.years=[...new Set(d.P.map(p=>new Date(p[0]).getFullYear()))].sort((a,b)=>b-a);
+  d.first=f;d.years=[...new Set(d.P.map(p=>p[14]))].sort((a,b)=>b-a);
   D=d;
 }
 
@@ -531,15 +532,15 @@ function record(heat){
 }
 
 /* ---------- compute + render ---------- */
-function rowsFor(year,kind){const y0=year==='all'?-Infinity:new Date(+year,0,1).getTime(),y1=year==='all'?Infinity:new Date(+year+1,0,1).getTime();
-  return D.P.filter(p=>p[0]>=y0&&p[0]<y1&&(kind==='all'||p[2]===(kind==='music'?0:1)))}
+function rowsFor(year,kind){const all=year==='all',y=+year,k=kind==='music'?0:1;return D.P.filter(p=>(all||p[14]===y)&&(kind==='all'||p[2]===k))}
 function agg(rows){
   const N=D.names,A={ms:0,plays:0,arMs:new Float64Array(N.ar.length),arPl:new Uint32Array(N.ar.length),trMs:new Float64Array(N.tr.length),trPl:new Uint32Array(N.tr.length),alMs:new Float64Array(N.al.length),alPl:new Uint32Array(N.al.length),
-    trSt:new Uint32Array(N.tr.length),trSk:new Uint32Array(N.tr.length),heat:new Array(168).fill(0),month:new Map(),days:new Map(),rep:new Map(),wk:new Array(7).fill(0),pl:new Map(),cc:new Map(),known:0,skips:0,shuf:0,night:0};
-  for(const p of rows){const [t,ms,,tr,ar,al,sk,sh,pl,cc]=p,d=new Date(t),play=ms>=PLAY;A.ms+=ms;A.arMs[ar]+=ms;A.trMs[tr]+=ms;if(al>=0)A.alMs[al]+=ms;
-    if(play){A.plays++;A.arPl[ar]++;A.trPl[tr]++;if(al>=0)A.alPl[al]++;const k=dayN(t)*1e6+tr;A.rep.set(k,(A.rep.get(k)||0)+1)}
-    const wd=(d.getDay()+6)%7,h=d.getHours();A.heat[wd*24+h]+=ms;A.wk[wd]+=ms;if(h<5)A.night+=ms;
-    const mk=d.getFullYear()*12+d.getMonth();A.month.set(mk,(A.month.get(mk)||0)+ms);const dn=dayN(t);A.days.set(dn,(A.days.get(dn)||0)+ms);
+    trSt:new Uint32Array(N.tr.length),trSk:new Uint32Array(N.tr.length),heat:new Array(168).fill(0),month:new Map(),days:new Map(),rep:null,wk:new Array(7).fill(0),pl:new Map(),cc:new Map(),known:0,skips:0,shuf:0,night:0};
+  let cd=null;const dm=new Map();
+  for(const p of rows){const [t,ms,,tr,ar,al,sk,sh,pl,cc]=p,dn=p[10],play=ms>=PLAY;A.ms+=ms;A.arMs[ar]+=ms;A.trMs[tr]+=ms;if(al>=0)A.alMs[al]+=ms;
+    if(play){A.plays++;A.arPl[ar]++;A.trPl[tr]++;if(al>=0)A.alPl[al]++;if(dn!==cd){cd=dn;dm.clear()}const c=(dm.get(tr)||0)+1;dm.set(tr,c);if(!A.rep||c>A.rep[1])A.rep=[dn*1e6+tr,c]}
+    const wd=p[13],h=p[11];A.heat[wd*24+h]+=ms;A.wk[wd]+=ms;if(h<5)A.night+=ms;
+    const mk=p[12];A.month.set(mk,(A.month.get(mk)||0)+ms);A.days.set(dn,(A.days.get(dn)||0)+ms);
     if(sk!==2){A.known++;A.trSt[tr]++;if(sk===1){A.skips++;A.trSk[tr]++}}if(sh)A.shuf++;
     if(pl>=0)A.pl.set(pl,(A.pl.get(pl)||0)+ms);if(cc>=0)A.cc.set(cc,(A.cc.get(cc)||0)+ms)}
   return A}
@@ -588,7 +589,7 @@ function render(){
   // habits
   const dl=[...A.days.keys()].sort((a,b)=>a-b);let bs=0,bl=0,cs=0,cl=0;dl.forEach((d,i)=>{if(i&&d===dl[i-1]+1)cl++;else{cs=d;cl=1}if(cl>bl){bl=cl;bs=cs}});
   let bigD=null;for(const [d,v] of A.days)if(!bigD||v>bigD[1])bigD=[d,v];
-  let rep=null;for(const [k,c] of A.rep)if(!rep||c>rep[1])rep=[k,c];
+  const rep=A.rep;
   const tiles=[];
   if(bl)tiles.push(['Longest streak',`${bl} days`,`${fDay(bs)} to ${fDay(bs+bl-1)}`]);
   if(bigD)tiles.push(['Biggest day',fmtH(bigD[1]),fDay(bigD[0])]);
@@ -609,7 +610,7 @@ function render(){
   $('discBand').hidden=isPod;
   if(!isPod){const f=D.first,nm=new Map(),kept=[];const y0=S.year==='all'?-Infinity:new Date(+S.year,0,1).getTime(),y1=S.year==='all'?Infinity:new Date(+S.year+1,0,1).getTime();
     for(let i=0;i<f.length;i++)if(f[i]>=y0&&f[i]<y1&&isFinite(f[i])){const d=new Date(f[i]),m=d.getFullYear()*12+d.getMonth();nm.set(m,(nm.get(m)||0)+1);kept.push(i)}
-    const all=agg(rowsFor('all','music'));
+    const all=D._allMus||(D._allMus=agg(rowsFor('all','music')));
     kept.sort((a,b)=>all.arMs[b]-all.arMs[a]);
     $('discL').textContent=`${fmtN(kept.length)} artists you heard for the first time${yearTxt}${S.year==='all'||+S.year===D.years[D.years.length-1]?` (your data starts ${fDate(D.P[0][0])}, so artists you already loved count as new in the first weeks)`:''}.`;
     const ks=[...nm.keys()];const ds=[];if(ks.length){const m0=Math.min(...ks),m1=Math.max(...ks);for(let m=m0;m<=m1;m++){const y=Math.floor(m/12),mo=m%12;ds.push({v:nm.get(m)||0,label:MON[mo]+' '+y,tick:S.year!=='all'||m1-m0<18?MON[mo]+(S.year==='all'&&(mo===0||m===m0)?' \u2019'+String(y).slice(2):''):(mo===0||(m===m0&&mo<9)?String(y):''),major:mo===0})}}
@@ -617,14 +618,15 @@ function render(){
     const kp=kept.filter(i=>all.arPl[i]>=3).slice(0,10);
     $('kept').innerHTML=kp.length?kp.map((i,n)=>`<li><span class="rk">${n+1}</span>${cover(N.ar[i])}<div class="nm"><b><button class="lnk" data-ar="${i}">${esc(N.ar[i])}</button></b><small>first heard ${esc(fDate(f[i]))}</small></div><span class="v">${esc(fmtH(all.arMs[i]))} since</span></li>`).join(''):'<li class="empty">No new artists here.</li>';
     // loyalty: months with listening per artist across all time
-    const mon=new Map();for(const p of D.P)if(p[2]===0&&p[1]>=PLAY){const d=new Date(p[0]),m=d.getFullYear()*12+d.getMonth();let s=mon.get(p[4]);if(!s)mon.set(p[4],s=new Set());s.add(m)}
+    const mon=D._loyal||(D._loyal=(()=>{const mo=new Map();for(const p of D.P)if(p[2]===0&&p[1]>=PLAY){let s=mo.get(p[4]);if(!s)mo.set(p[4],s=new Set());s.add(p[12])}return mo})());
     const ly=[...mon].filter(([i])=>nA&&A.arMs[i]>0).sort((a,b)=>b[1].size-a[1].size||all.arMs[b[0]]-all.arMs[a[0]]).slice(0,10);
     $('loyal').innerHTML=ly.length?ly.map(([i,s],n)=>`<li><span class="rk">${n+1}</span>${cover(N.ar[i])}<div class="nm"><b><button class="lnk" data-ar="${i}">${esc(N.ar[i])}</button></b><small>${s.size} months · ${esc(fmtH(all.arMs[i]))}</small></div><span class="v">since ${esc(fDate(f[i]).replace(/,? \d{4}$/,''))}</span></li>`).join(''):'<li class="empty">Nothing yet.</li>';
   }
-  renderOTD();renderEras(rows);$('race').hidden=isPod;raceStop();buildRace(rows);renderDN(rows);renderSessions(rows);setupCompare();renderCompare();renderComeback();
+  clearTimeout(window._lateT);const gen=(window._gen=(window._gen||0)+1);
+  window._lateT=setTimeout(()=>{if(gen!==window._gen)return;renderOTD();renderEras(rows);$('race').hidden=isPod;raceStop();buildRace(rows);renderDN(rows);renderSessions(rows);setupCompare();renderCompare();renderComeback()},40);
   // years
-  $('years').innerHTML=[...D.years].sort((a,b)=>a-b).map(y=>{const r=rowsFor(y,'music'),a=agg(r),ar=top(a.arMs,a.arPl,null,1)[0],tr=top(a.trMs,a.trPl,null,1)[0];let nw=0;const y0=new Date(y,0,1).getTime(),y1=new Date(y+1,0,1).getTime();for(const v of D.first)if(v>=y0&&v<y1)nw++;
-    return`<button class="yc" data-story="${y}"><h3>${y}</h3><b>${esc(fmtH(a.ms).replace(' h',' hours'))}</b><span>Top artist</span><p>${esc(ar!=null?N.ar[ar]:'—')}</p><span>Top song</span><p>${esc(tr!=null?N.tr[tr]:'—')}</p><span>${fmtN(nw)} new artists · ${fmtN(a.days.size)} days listening</span><span class="play">Play story</span></button>`}).join('')||'<p class="empty">No years yet.</p>';
+  $('years').innerHTML=D._yrs||(D._yrs=[...D.years].sort((a,b)=>a-b).map(y=>{const r=rowsFor(y,'music'),a=agg(r),ar=top(a.arMs,a.arPl,null,1)[0],tr=top(a.trMs,a.trPl,null,1)[0];let nw=0;const y0=new Date(y,0,1).getTime(),y1=new Date(y+1,0,1).getTime();for(const v of D.first)if(v>=y0&&v<y1)nw++;
+    return`<button class="yc" data-story="${y}"><h3>${y}</h3><b>${esc(fmtH(a.ms).replace(' h',' hours'))}</b><span>Top artist</span><p>${esc(ar!=null?N.ar[ar]:'—')}</p><span>Top song</span><p>${esc(tr!=null?N.tr[tr]:'—')}</p><span>${fmtN(nw)} new artists · ${fmtN(a.days.size)} days listening</span><span class="play">Play story</span></button>`}).join('')||'<p class="empty">No years yet.</p>');
   $('dataH').textContent=D.sample?'Bring your own data':'Your data';
   $('store').textContent=D.baked?`Your Spotify account data (${fmtN(D.P.length)} streams, ${fDate(D.P[0][0])} to ${fDate(D.P[D.P.length-1][0])}) is built into this page, so it opens the same on every device. When your extended history arrives, upload it here to see your whole account, with skips and devices.`:D.sample?'Your history stays in this browser on this device and isn’t sent anywhere. On another device, upload it again.':`${fmtN(D.P.length)} streams saved in this browser on this device. Nothing is sent anywhere; on another device, upload again.`;
 }
@@ -641,7 +643,7 @@ const wkOf=t=>Math.floor((dayN(t)+3)/7),wkDay=w=>w*7-3;
 
 /* ---------- eras ---------- */
 function eras(rows){
-  const wk=new Map();for(const p of rows){if(p[2]!==0)continue;const w=wkOf(p[0]);let m=wk.get(w);if(!m)wk.set(w,m=new Map());m.set(p[4],(m.get(p[4])||0)+p[1])}
+  const wk=new Map();for(const p of rows){if(p[2]!==0)continue;const w=Math.floor((p[10]+3)/7);let m=wk.get(w);if(!m)wk.set(w,m=new Map());m.set(p[4],(m.get(p[4])||0)+p[1])}
   const ws=[...wk.keys()].sort((a,b)=>a-b);
   const T=ws.map(w=>{const m=wk.get(w);let tot=0,b=-1,bv=0;for(const [a,v] of m){tot+=v;if(v>bv){bv=v;b=a}}const t3=[...m].sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>x[0]);return{w,a:b,v:bv,tot,m,t3}});
   const out=[];let cur=null;
@@ -654,10 +656,11 @@ function eras(rows){
 }
 function renderEras(rows){
   const N=D.names,E=eras(rows);$('eras').hidden=S.kind==='podcast'||!E.weeks.length;if($('eras').hidden)return;
-  const W=E.weeks,w0=W[0].w,w1=W[W.length-1].w,byW=new Map(W.map(x=>[x.w,x]));let s='';
+  let W=E.weeks;{let i=0;while(i<W.length-1&&W[i+1].w-W[i].w>8)i++;W=W.slice(i)}const w0=W[0].w,w1=W[W.length-1].w,byW=new Map(W.map(x=>[x.w,x]));let s='';
   for(let w=w0;w<=w1;w++){const x=byW.get(w);s+=x?`<i style="background:hsl(${hue(N.ar[x.a])},70%,${30+Math.min(30,x.v/x.tot*120)}%)" title="${esc(fDay(wkDay(w))+': '+N.ar[x.a])}"></i>`:'<i style="background:rgba(160,180,255,.05)"></i>'}
   $('strip').innerHTML=s;$('stripx').innerHTML=`<span>${esc(fDay(wkDay(w0)))}</span><span>${esc(fDay(wkDay(w1)+6))}</span>`;
-  const L=E.list;
+  let L=E.list.filter(e=>e.w0>=w0);const many=L.length>24;if(many)L=[...L].sort((a,b)=>b.v-a.v).slice(0,24).sort((a,b)=>a.w0-b.w0);
+  $('eraL').textContent='Stretches of two weeks or more when one artist ruled your listening. Each color in the strip is a week, tinted by that week\u2019s top artist.'+(many?` You had ${E.list.length} eras; these are your 24 biggest. Pick a year to see all of that year\u2019s.`:'');
   $('eraC').innerHTML=L.length?L.map(e=>`<div class="card era">${cover(N.ar[e.a])}<div><b>The <button class="lnk" data-ar="${e.a}">${esc(N.ar[e.a])}</button> era</b><small>${esc(fDay(wkDay(e.w0)).replace(/, \d{4}$/,''))} \u2013 ${esc(fDay(wkDay(e.w1)+6))} \u00b7 ${e.n} weeks</small><small>${esc(fmtH(e.v))} \u00b7 ${Math.round(e.share*100)}% of your listening</small></div></div>`).join(''):'<p class="empty">No artist held the top spot for two weeks running here.</p>';
   return E;
 }
@@ -669,7 +672,7 @@ function buildRace(rows){
   const tot=new Map();for(const p of mus)tot.set(p[4],(tot.get(p[4])||0)+p[1]);
   const cand=[...tot].sort((a,b)=>b[1]-a[1]).slice(0,40).map(x=>x[0]),ci=new Map(cand.map((a,i)=>[a,i]));
   const mk=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()},m0=mk(mus[0][0]),m1=mk(mus[mus.length-1][0]),n=m1-m0+1;
-  const cum=cand.map(()=>new Float64Array(n));for(const p of mus){const i=ci.get(p[4]);if(i!==undefined)cum[i][mk(p[0])-m0]+=p[1]}
+  const cum=cand.map(()=>new Float64Array(n));for(const p of mus){const i=ci.get(p[4]);if(i!==undefined)cum[i][p[12]-m0]+=p[1]}
   for(const c of cum)for(let k=1;k<n;k++)c[k]+=c[k-1];
   const ever=new Set();for(let k=0;k<n;k++)cand.map((a,i)=>[i,cum[i][k]]).sort((x,y)=>y[1]-x[1]).slice(0,10).forEach(x=>ever.add(x[0]));
   const ids=[...ever];RACE={m0,n,ids,cum,cand};
@@ -685,11 +688,12 @@ $('raceP').addEventListener('click',()=>{if(!RACE)return;if(raceT){raceStop();re
 $('raceS').addEventListener('input',e=>{raceStop();drawRace(+e.target.value)});
 
 /* ---------- on this day ---------- */
+function lb(t){let a=0,b=D.P.length;while(a<b){const m=(a+b)>>1;if(D.P[m][0]<t)a=m+1;else b=m}return a}
 function renderOTD(){
   const N=D.names,now=new Date(),cards=[],kd=S.kind;
   $('otdH').textContent='On this day, '+MON[now.getMonth()]+' '+now.getDate();
   for(const y of [...D.years].sort((a,b)=>b-a)){if(y>=now.getFullYear())continue;
-    const d0=new Date(y,now.getMonth(),now.getDate()).getTime(),d1=d0+864e5,r=D.P.filter(p=>p[0]>=d0&&p[0]<d1&&(kd==='all'||p[2]===(kd==='music'?0:1)));if(!r.length)continue;
+    const d0=new Date(y,now.getMonth(),now.getDate()).getTime(),d1=d0+864e5,r=[];for(let i=lb(d0);i<D.P.length&&D.P[i][0]<d1;i++){const p=D.P[i];if(kd==='all'||p[2]===(kd==='music'?0:1))r.push(p)}if(!r.length)continue;
     const A=agg(r),tt=top(A.trMs,A.trPl,null,5);
     cards.push(`<div class="card"><h3>${now.getFullYear()-y===1?'A year ago':(now.getFullYear()-y)+' years ago'}</h3><div class="meta">${esc(fDate(d0))} \u00b7 ${esc(fmtH(A.ms))} \u00b7 ${fmtN(A.plays)} plays</div><ol class="mini">${tt.map(i=>miniRow(N.tr[i],N.ar[N.trA[i]],fmtH(A.trMs[i]),spot(N.tr[i]+' '+N.ar[N.trA[i]],'tracks'))).join('')}</ol></div>`)}
   $('otdC').innerHTML=cards.join('');
@@ -699,7 +703,7 @@ function renderOTD(){
 /* ---------- day vs night ---------- */
 function renderDN(rows){
   const N=D.names,B=BK.map(()=>({ms:0,ar:new Map()}));let tot=0;
-  for(const p of rows){const b=B[bucketOf(new Date(p[0]).getHours())];b.ms+=p[1];tot+=p[1];b.ar.set(p[4],(b.ar.get(p[4])||0)+p[1])}
+  for(const p of rows){const b=B[bucketOf(p[11])];b.ms+=p[1];tot+=p[1];b.ar.set(p[4],(b.ar.get(p[4])||0)+p[1])}
   $('dnC').innerHTML=B.map((b,i)=>{const ta=[...b.ar].sort((x,y)=>y[1]-x[1]).slice(0,5);return`<div class="card"><h3>${BK[i][0]}</h3><div class="meta">${BK[i][1]} \u00b7 ${esc(fmtH(b.ms))} \u00b7 ${tot?Math.round(100*b.ms/tot):0}%</div><ol class="mini">${ta.map(([a,v])=>miniRow(N.ar[a],'',fmtH(v),null,a)).join('')||'<li class="empty">Nothing here</li>'}</ol></div>`}).join('');
 }
 
@@ -726,7 +730,7 @@ function setupCompare(){const o=periodOpts(),h=o.map(([k,l])=>`<option value="${
   const ks=o.map(x=>x[0]);const mo=o.filter(x=>x[0][0]==='m'),pb=mo.length>2?1:0;$('cmpB').value=ks.includes(b)?b:(mo[pb]||o[0]||[''])[0];$('cmpA').value=ks.includes(a)?a:(mo[pb+1]||mo[pb]||o[0]||[''])[0]}
 function renderCompare(){
   const N=D.names,kd=S.kind==='podcast'?1:0,R=k=>{const [t0,t1]=periodRange(k);return D.P.filter(p=>p[0]>=t0&&p[0]<t1&&(S.kind==='all'||p[2]===kd))};
-  const ka=$('cmpA').value,kb=$('cmpB').value;if(!ka||!kb)return;const A=agg(R(ka)),B=agg(R(kb));
+  const ka=$('cmpA').value,kb=$('cmpB').value;if(!ka||!kb)return;const ck=ka+'|'+kb+'|'+S.kind;if(D._cmpK===ck)return;D._cmpK=ck;const A=agg(R(ka)),B=agg(R(kb));
   const cnt=x=>{let n=0;for(const v of x.arMs)if(v>0)n++;return n};
   const dl=(a,b)=>{if(!a)return'';const p=Math.round(100*(b-a)/a);return`<span class="dl ${p>=0?'up1':'dn1'}">${p>=0?'+':''}${p}%</span>`};
   $('cmpT').innerHTML=[['Time',A.ms,B.ms,fmtH],['Plays',A.plays,B.plays,fmtN],['Artists',cnt(A),cnt(B),fmtN],['Days listening',A.days.size,B.days.size,fmtN]].map(([l,a,b,f])=>`<div class="tile"><span>${l}</span><b>${esc(f(b))}${dl(a,b)}</b><small>vs ${esc(f(a))}</small></div>`).join('');
@@ -739,7 +743,7 @@ function renderCompare(){
 $('cmpA').addEventListener('change',renderCompare);$('cmpB').addEventListener('change',renderCompare);
 
 /* ---------- forgotten favorites ---------- */
-function renderComeback(){
+function renderComeback(){if(D._cbDone)return;D._cbDone=1;
   const N=D.names,mus=D.P.filter(p=>p[2]===0);if(!mus.length){$('comeback').hidden=true;return}
   const end=mus[mus.length-1][0],pl=new Uint32Array(N.tr.length),last=new Float64Array(N.tr.length),ms=new Float64Array(N.tr.length);
   for(const p of mus){if(p[1]>=PLAY){pl[p[3]]++;last[p[3]]=p[0]}ms[p[3]]+=p[1]}
@@ -758,11 +762,11 @@ function frame(i,y,body){const h1=(170+i*47)%360,h2=(h1+110)%360;
 function yearStats(y){
   const rows=rowsFor(y,'music');if(!rows.length)return null;const A=agg(rows),N=D.names;
   const ta=top(A.arMs,A.arPl,null,5),tt=top(A.trMs,A.trPl,null,5);let nA=0;for(const v of A.arMs)if(v>0)nA++;
-  const mon=new Map();for(const p of rows){const d=new Date(p[0]),m=d.getMonth();let mm=mon.get(m);if(!mm)mon.set(m,mm=new Map());mm.set(p[4],(mm.get(p[4])||0)+p[1])}
+  const mon=new Map();for(const p of rows){const m=p[12]%12;let mm=mon.get(m);if(!mm)mon.set(m,mm=new Map());mm.set(p[4],(mm.get(p[4])||0)+p[1])}
   let firstMonths=0;for(const mm of mon.values())if(maxEntry(mm)[0]===ta[0])firstMonths++;
   const hrs=new Array(24).fill(0);A.heat.forEach((v,i)=>hrs[i%24]+=v);let bi=0;A.heat.forEach((v,i)=>{if(v>A.heat[bi])bi=i});
   const bk=BK.map(()=>0);hrs.forEach((v,h)=>bk[bucketOf(h)]+=v);const pb=bk.indexOf(Math.max(...bk));
-  const bm=maxEntry(A.month),bd=maxEntry(A.days),sk=streakOf(A.days),rp=maxEntry(A.rep);
+  const bm=maxEntry(A.month),bd=maxEntry(A.days),sk=streakOf(A.days),rp=A.rep;
   const y0=new Date(y,0,1).getTime(),y1=new Date(y+1,0,1).getTime(),nw=[];for(let i=0;i<D.first.length;i++)if(D.first[i]>=y0&&D.first[i]<y1)nw.push(i);
   nw.sort((a,b)=>A.arMs[b]-A.arMs[a]);
   const E=eras(rows).list.sort((a,b)=>b.v-a.v);
@@ -871,7 +875,8 @@ $('clear').addEventListener('click',async()=>{if(!armed){armed=true;$('clear').t
   armed=false;$('clear').textContent='Clear my data';try{await idb('del','data')}catch(e){}const b=await baked();finalize(b||sample());S.year='all';render();msg(b?'Uploads cleared. Showing the Spotify data built into this page.':'Your data was cleared. Showing sample data again.')});
 
 /* ---------- start ---------- */
-async function baked(){try{const r=await fetch('data.json');if(!r.ok)return null;const d=await r.json();return d&&d.P&&d.P.length?{names:d.names,P:d.P,ext:!!d.ext,sample:false,baked:true,wrapped:d.wrapped||null}:null}catch(e){return null}}
+function unpack(d){if(d&&d.cols){const c=d.cols,n=c.t.length,P=new Array(n);let s=0;for(let i=0;i<n;i++){s+=c.t[i];P[i]=[s*1000,c.ms[i],c.k[i],c.tr[i],c.ar[i],c.al[i],c.sk[i],c.sh[i],c.pl[i],c.cc[i]]}d.P=P}return d}
+async function baked(){try{const r=await fetch('data.json');if(!r.ok)return null;const d=unpack(await r.json());return d&&d.P&&d.P.length?{names:d.names,P:d.P,ext:!!d.ext,sample:false,baked:true,wrapped:d.wrapped||null}:null}catch(e){return null}}
 (async()=>{let d=null;try{d=await idb('get','data')}catch(e){}
   if(d&&d.P&&d.P.length){finalize({names:d.names,P:d.P,ext:!!d.ext,sample:false})}else{msg('Loading your listening…');const b=await baked();finalize(b||sample());msg('')}
   render()})();

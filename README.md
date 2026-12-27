@@ -24,4 +24,4 @@ Both formats work: `Streaming_History_Audio_*.json` (extended) and `StreamingHis
 
 ## Built-in data
 
-`data.json` holds my own Spotify listening history (account data, Dec 2025 to Dec 2026), so the site opens with my stats. If you upload your own export, it's saved in your browser and shown instead. **Clear my data** goes back to the built-in data.
+`data.json` holds my own Spotify extended streaming history, every stream from 2015 to Dec 2026 (about 389,000 streams), in a compact column format, so the site opens with my stats. If you upload your own export, it's saved in your browser and shown instead. **Clear my data** goes back to the built-in data.
